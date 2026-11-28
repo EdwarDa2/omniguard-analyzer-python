@@ -1,17 +1,18 @@
 """OmniGuard Analyzer: consume eventos de Redis, detecta amenazas y alerta."""
 import argparse
-import json
 import os
 import sys
 import time
 
 import redis
 from dotenv import load_dotenv
+from pydantic import ValidationError
 import psycopg
 
 from detector import Detector
 from notifier import CoreBackendNotifier, DiscordNotifier
 from persistence import PostgreSQLPersistence
+from schemas import NetworkEventModel
 
 
 def main():
@@ -51,9 +52,13 @@ def main():
             pubsub = r.pubsub(ignore_subscribe_messages=True)
             pubsub.subscribe(channel)
             for msg in pubsub.listen():
+                # Control 1: validación estricta del evento antes de procesarlo.
                 try:
-                    event = json.loads(msg["data"])
-                except (json.JSONDecodeError, TypeError):
+                    event = NetworkEventModel.model_validate_json(
+                        msg["data"]
+                    ).model_dump(mode="json")
+                except (ValidationError, TypeError, ValueError):
+                    print("[ANALYZER] Evento descartado: validación fallida", flush=True)
                     continue
                 try:
                     persistence.record_event(event)

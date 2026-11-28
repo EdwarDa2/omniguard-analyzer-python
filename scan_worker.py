@@ -7,15 +7,17 @@ import json
 import logging
 import os
 import re
-import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 import requests
 from dotenv import load_dotenv
+from pydantic import ValidationError
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
+
+from schemas import ScanCommandModel
 
 
 LOGGER = logging.getLogger("omniguard.scan_worker")
@@ -282,15 +284,18 @@ async def execute_scan(
 ) -> dict[str, object]:
     if not isinstance(command, dict):
         raise ValueError("la orden debe ser un objeto JSON")
-    try:
-        scan_id = str(uuid.UUID(str(command.get("scan_id", ""))))
-    except (ValueError, AttributeError) as exc:
-        raise ValueError("scan_id debe ser un UUID válido") from exc
 
-    target = _normalize_ip(command.get("target"))
+    # Control 1: validación estricta con Pydantic antes de cualquier escaneo.
+    try:
+        validated = ScanCommandModel.model_validate(command)
+    except ValidationError as exc:
+        raise ValueError(f"orden de escaneo inválida: {exc}") from exc
+
+    scan_id = str(validated.scan_id)
+    target = _normalize_ip(str(validated.target))
     if target not in config.allowed_targets:
         raise ValueError("target no está en SCAN_ALLOWED_TARGETS")
-    ports = parse_ports(command.get("ports", "1-1024"), config.max_ports)
+    ports = parse_ports(validated.ports, config.max_ports)
     open_ports = await scan_ports(
         target,
         ports,
