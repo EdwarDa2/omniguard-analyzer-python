@@ -97,22 +97,24 @@ El componente `notifier.py` formula y transmite alertas estructuradas en cuesti�
 
 ---
 
-## 7. Variables de Entorno y Configuración
+## 7. Despliegue en Producción (DigitalOcean) y Variables de Entorno
 
-El comportamiento del microservicio se gestiona a través de variables de entorno definidas en el archivo `.env`:
+En el entorno de producción desplegado en **DigitalOcean** (`165.227.121.157`), este microservicio se ejecuta dentro de la red interna de contenedores (`omniguard-network`) consumiendo los eventos que el backend Java recibe desde los ejecutables de escritorio Windows (`OmniGuard-SOC.exe` / `omniguard-sensor.exe`).
 
-| Variable | Tipo | Valor Predeterminado | Descripción |
+El comportamiento del microservicio se gestiona a través de variables de entorno definidas en `.env` o en `docker-compose.cloud.yml`:
+
+| Variable | Tipo | Valor en Producción (DigitalOcean) | Descripción |
 | :--- | :--- | :--- | :--- |
-| `REDIS_HOST` | String | `localhost` | Host o dirección IP del broker de mensajes Redis. |
+| `REDIS_HOST` | String | `omniguard-redis` | Host del broker de mensajes Redis en la red Docker. |
 | `REDIS_PORT` | Entero | `6379` | Puerto de escucha de Redis. |
 | `REDIS_CHANNEL` | String | `network_events` | Canal de publicación/suscripción para eventos de red. |
 | `REDIS_SCAN_CHANNEL` | String | `scan_commands_channel` | Canal de órdenes para el worker de escaneo activo. |
-| `DB_HOST` | String | `localhost` | Host de la base de datos PostgreSQL. |
+| `DB_HOST` | String | `omniguard-postgres` | Host de la base de datos PostgreSQL en la red Docker. |
 | `DB_PORT` | Entero | `5432` | Puerto de escucha de PostgreSQL. |
-| `DB_NAME` | String | `omniguard_db` | Nombre de la base de datos relacional. |
-| `DB_USER` | String | `omniguard_app` | Usuario con permisos en los esquemas `assets` y `alerts`. |
+| `DB_NAME` | String | `omniguard` | Nombre de la base de datos relacional. |
+| `DB_USER` | String | `omniguard` | Usuario con permisos en los esquemas `assets` y `alerts`. |
 | `DB_PASSWORD` | String | * | Contraseña de autenticación de base de datos. |
-| `CORE_JAVA_URL` | String | `http://localhost:8080` | URL base del microservicio Core Java. |
+| `CORE_JAVA_URL` | String | `http://omniguard-core-java:8080` | URL interna del Core Java (o `http://165.227.121.157` externamente). |
 | `INTERNAL_API_TOKEN` | String | * | Token secreto precompartido para el encabezado `X-Internal-Token`. |
 | `DISCORD_WEBHOOK_URL`| String | * | URL del Webhook de Discord para alertas críticas. |
 | `TELEGRAM_BOT_TOKEN` | String | * | Token de autenticación del bot de Telegram. |
